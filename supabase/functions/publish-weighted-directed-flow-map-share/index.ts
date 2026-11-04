@@ -160,9 +160,21 @@ function resolveShareTitle(
     "Weighted Directed Flow Map";
 }
 
+const PROJECT_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_FALLBACK_TITLE_LENGTH = 200;
+
+// A client-facing error with a fixed code. Other errors are logged and
+// answered with a generic 500 so internal details are not exposed.
+class PublishRequestError extends Error {
+  constructor(readonly status: number, readonly code: string) {
+    super(code);
+  }
+}
+
 async function loadSavedProject(projectId: string, accessToken: string) {
   const response = await fetch(
-    `${DATAVIZ_API_URL}/api/projects/${encodeURIComponent(projectId)}`,
+    `${DATAVIZ_API_URL}/api/projects/${encodeURIComponent(projectId)}?include_meta=1`,
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -171,6 +183,16 @@ async function loadSavedProject(projectId: string, accessToken: string) {
   );
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403 || response.status === 404) {
+      throw new PublishRequestError(
+        response.status,
+        response.status === 401
+          ? "login_required"
+          : response.status === 404
+          ? "project_not_found"
+          : "forbidden",
+      );
+    }
     const errorPayload = await response.json().catch(async () => ({
       error: await response.text().catch(() => ""),
     }));
@@ -179,7 +201,14 @@ async function loadSavedProject(projectId: string, accessToken: string) {
     throw new Error(message);
   }
 
-  return response.json();
+  const envelope = await response.json();
+  // /api/projects/:id also returns public and group projects to users who do
+  // not own them, so only the owner may publish (and overwrite) the share.
+  const ownerId = envelope?.project?.user_id;
+  if (typeof ownerId !== "string" || ownerId !== decodeJwtSubject(accessToken)) {
+    throw new PublishRequestError(403, "forbidden");
+  }
+  return envelope.data;
 }
 
 async function saveShareForProject(
@@ -243,9 +272,12 @@ Deno.serve(async (req) => {
     | Record<string, unknown>
     | null;
   const projectId = String(body?.projectId || "").trim();
-  const fallbackTitle = String(body?.fallbackTitle || "").trim();
+  const fallbackTitle = String(body?.fallbackTitle || "").trim().slice(0, MAX_FALLBACK_TITLE_LENGTH);
   if (!projectId) {
     return jsonResponse({ error: "projectId is required" }, 400);
+  }
+  if (!PROJECT_ID_PATTERN.test(projectId)) {
+    return jsonResponse({ error: "invalid_project_id" }, 400);
   }
 
   try {
@@ -272,6 +304,9 @@ Deno.serve(async (req) => {
       sourceProjectId: data.source_project_id,
     });
   } catch (error) {
+    if (error instanceof PublishRequestError) {
+      return jsonResponse({ error: error.code }, error.status);
+    }
     if (error instanceof Error && error.message === "unsupported_chart_type") {
       return jsonResponse({ error: "This project was not saved by Weighted Directed Flow Map" }, 400);
     }
@@ -280,6 +315,6 @@ Deno.serve(async (req) => {
       projectId,
       serializedError,
     });
-    return jsonResponse({ error: serializedError }, 500);
+    return jsonResponse({ error: "publish_failed" }, 500);
   }
 });
