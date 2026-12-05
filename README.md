@@ -26,12 +26,12 @@
 | プロジェクト保存 | `dataviz-tool-header` の `setProjectConfig` / `?projectId=`（`projectBackend: projects`） |
 | 作成画面の公開 | ヘッダーのシェア（読込・保存の右）。`setShareConfig` / `shareProject()` |
 | シェアテーブル | `weighted_directed_flow_map_shares` |
-| publish 関数 | `publish-weighted-directed-flow-map-share` |
+| publish 関数 | `publish-weighted-directed-flow-map-share`（ソースは `_app_core/supabase/functions/`。このリポジトリには置かない） |
 | 公開 URL | `/share.html?id=<uuid>`（埋め込みは `&embed=1`） |
 | サイドバー | `standard-sidebar`（DVZEditorShell + DVZSettingSidebar + `SIDEBAR_SPEC` / `SETTINGS_SPEC` / adapter） |
 | 公開操作（`#dvz-controls`） | 地点の絞り込み・方向（流出／流入／両方）、表示（総量／純量）、分類・期間の切替（分類列があるときだけ）、＋／−、リセット |
 
-書き込みは保存済みプロジェクト必須 → Edge Function → `source_project_id` 単位の upsert です。クライアントから `weighted_directed_flow_map_shares` へ直接 INSERT しません。Edge Function は `chartType` が `weighted-directed-flow-map` 以外のプロジェクトを 400 で拒否します。
+書き込みは保存済みプロジェクト必須 → Edge Function → `source_project_id` 単位の upsert です。クライアントから `weighted_directed_flow_map_shares` へ直接 INSERT しません。Edge Function は `chartType` が `weighted-directed-flow-map` 以外のプロジェクトを 422 で拒否します。
 
 ## ローカル確認
 
@@ -105,7 +105,7 @@ python3 -m http.server 8931
 - `lib/`、`js/dvz-share-shell.v1.js`、`css/dvz-share-shell.v1.css`: 共有ライブラリが読めないときのローカル fallback
 - `css/dvz-common.css`: Data / Export タブの視覚契約の基準（parallel-sets からコピー）
 - `scripts/`: 地名辞書・ベースマップ・サンプルの生成スクリプト（手動実行）
-- `supabase/`: シェアテーブルの migration と publish 関数
+- `supabase/`: シェアテーブルの migration（publish 関数は `_app_core/supabase/functions/` にあります）
 
 ## データの出典とライセンス
 
@@ -136,11 +136,9 @@ weighted-directed-flow-map.dataviz.jp  CNAME  weighted-directed-flow-map.netlify
 
 ロールバックは Netlify の直前デプロイを restore します。サイト自体を消す場合は DNS の CNAME も削除します。
 
-GitHub リポジトリ作成、Netlify サイト作成、DNS 設定、シェアテーブルの本番 migration、`publish-weighted-directed-flow-map-share` の function deploy は、対象・コマンド・ロールバックを示して承認を得てから行います。
+GitHub リポジトリ作成、Netlify サイト作成、DNS 設定、シェアテーブルの本番 migration は、対象・コマンド・ロールバックを示して承認を得てから行います。
 
-```bash
-supabase functions deploy publish-weighted-directed-flow-map-share --no-verify-jwt
-```
+`publish-weighted-directed-flow-map-share` は、このリポジトリではなく `_app_core` からデプロイします。手順は `_app_core/supabase/README.md` の「デプロイ」にあります。このリポジトリの push では関数は変わりません。
 
 ## 検証
 

@@ -47,7 +47,6 @@ test('identity: gaId, appName, share table and function', () => {
   assert.match(helpers, /appName: 'weighted-directed-flow-map'/);
   assert.match(helpers, /shareTable: 'weighted_directed_flow_map_shares'/);
   assert.match(helpers, /publishFunction: 'publish-weighted-directed-flow-map-share'/);
-  assert.match(read('supabase/functions/publish-weighted-directed-flow-map-share/index.ts'), /SHARE_TABLE = "weighted_directed_flow_map_shares"/);
 });
 
 test('layout rules: explicit grid rows and 96px viewer selects', () => {
