@@ -12,10 +12,19 @@
     '_applyAnnotation',
   ];
 
+  // ツールが言語判定（?lang= → cookie → ブラウザ言語）を読み込んでいればそれに従う。
+  // 読み込んでいないページでは、ブラウザ言語だけで決める。
   function resolveLang() {
     const resolver = global.dvzResolveLocale || global.DatavizLocale?.resolve;
-    if (typeof resolver === 'function') return resolver();
-    return String(global.document?.documentElement?.lang || '').startsWith('en') ? 'en' : 'ja';
+    if (typeof resolver === 'function') {
+      try {
+        const lang = resolver();
+        if (lang === 'ja' || lang === 'en') return lang;
+      } catch (_) {
+        // 下のブラウザ言語判定に進む。
+      }
+    }
+    return (navigator.language || '').startsWith('ja') ? 'ja' : 'en';
   }
 
   function parseShareRoute(options) {
