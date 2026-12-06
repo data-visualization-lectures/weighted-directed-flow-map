@@ -192,22 +192,6 @@
     }
   }
 
-  async function dvzGetDatavizAccessToken() {
-    const header = document.querySelector('dataviz-tool-header');
-    if (header && typeof header.getAccessToken === 'function') {
-      const token = await header.getAccessToken();
-      if (token) return token;
-    }
-    if (root.datavizAuthClient?.getAccessToken) {
-      return root.datavizAuthClient.getAccessToken();
-    }
-    if (root.datavizSupabase?.auth?.getSession) {
-      const { data } = await root.datavizSupabase.auth.getSession();
-      return data?.session?.access_token || null;
-    }
-    return null;
-  }
-
   function escapeHtmlAttr(value) {
     return String(value || '')
       .replace(/&/g, '&amp;')
@@ -241,30 +225,30 @@
     return `<iframe title="${title}" src="${src}" frameborder="0" scrolling="auto" allow="fullscreen; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen="true" style="${style}"></iframe>`;
   }
 
+  // Publishes the saved project as a share. The request, its 30 s limit and the messages for the
+  // error codes of the Edge Function are in the shared client (window.DVZSharePublish), which
+  // index.html loads from id.data-viz-lectures.com/lib/dvz-share-publish.v1.js. There is no
+  // local copy and no fetch of our own. Rejects with an Error whose message is in the display
+  // language and which carries `code`.
   async function dvzPublishShareFromProject(options = {}) {
-    const projectId = String(options.projectId || '').trim();
-    if (!projectId) {
-      throw new Error(t('シェアする前にプロジェクトを保存してください', 'Save the project before sharing.'));
+    // index.html starts loading the client in <head>: wait for it if it has not arrived yet.
+    await root.dvzSharePublishLib;
+    const client = root.DVZSharePublish;
+    if (!client || typeof client.publish !== 'function') {
+      const error = new Error(t(
+        'シェアの機能を読み込めませんでした。通信環境を確認し、ページを読み込み直してから、もう一度シェアしてください。',
+        'The share feature could not be loaded. Check your connection, reload the page, then share again.'
+      ));
+      error.code = 'share_lib_unavailable';
+      throw error;
     }
-    const accessToken = await dvzGetDatavizAccessToken();
-    if (!accessToken) throw new Error('Login required');
-
-    const response = await fetch(`${DVZ_SUPABASE_URL}/functions/v1/${TOOL_CONFIG.publishFunction}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Dataviz-Authorization': `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        projectId,
-        fallbackTitle: String(options.fallbackTitle || '').trim() || null,
-      }),
+    return client.publish({
+      functionName: TOOL_CONFIG.publishFunction,
+      projectId: options.projectId,
+      fallbackTitle: options.fallbackTitle,
+      // This tool's own display language (?lang= first), so the message matches the page.
+      lang: resolveLocale(),
     });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(payload?.error || payload?.message || `Share publish failed (${response.status})`);
-    }
-    return payload || {};
   }
 
   // Returns rows with a `columns` array that keeps the original header order.

@@ -140,6 +140,8 @@ GitHub リポジトリ作成、Netlify サイト作成、DNS 設定、シェア�
 
 `publish-weighted-directed-flow-map-share` は、このリポジトリではなく `_app_core` からデプロイします。手順は `_app_core/supabase/README.md` の「デプロイ」にあります。このリポジトリの push では関数は変わりません。
 
+シェアの発行（`js/dvz-helpers.js` の `dvzPublishShareFromProject`）は、外部の共通クライアント `DVZSharePublish`（`https://id.data-viz-lectures.com/lib/dvz-share-publish.v1.js`、ソースは `dataviz-app/public/lib/`）を呼びます。関数への `fetch`、30 秒の上限、エラーコードごとの日本語・英語の文言は共通クライアントが持ちます。このリポジトリにコピーは置きません。`index.html` が編集画面でだけ読み込み（埋め込み表示と `share.html` では読みません）、読み込めなかったときはシェアを送らずに、読み込み直しを促す文言を出します。
+
 ## 検証
 
 ```bash

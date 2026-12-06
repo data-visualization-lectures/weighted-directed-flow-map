@@ -17,6 +17,13 @@
         document.head.appendChild(s);
       });
     }
+    // The client of the publish-* share function (window.DVZSharePublish). It needs none of the
+    // libraries below to load, so it is fetched alongside them; dvzPublishShareFromProject
+    // (js/dvz-helpers.js) waits for this promise, which never rejects.
+    window.dvzSharePublishLib = loadScript('https://id.data-viz-lectures.com/lib/dvz-share-publish.v1.js')
+      .catch((err) => {
+        console.error('[weighted-directed-flow-map] share publish lib load failed:', err);
+      });
     (async () => {
       try {
         await loadScript('https://id.data-viz-lectures.com/lib/supabase.v1.js');
@@ -54,7 +61,7 @@
     <link rel="stylesheet" href="lib/dvz-editor-shell.v1.css">
     <link rel="stylesheet" href="lib/dvz-setting-sidebar.v1.css">
   </noscript>
-  <link rel="stylesheet" href="css/dvz-common.css?v=3">
+  <link rel="stylesheet" href="css/dvz-common.css?v=4">
   <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
@@ -368,18 +375,18 @@
   <script src="https://id.data-viz-lectures.com/lib/settings-compat.v1.js"></script>
   <script src="https://id.data-viz-lectures.com/lib/dvz-editor-shell.v1.js"></script>
   <script src="https://id.data-viz-lectures.com/lib/dvz-setting-sidebar.v1.js"></script>
-  <script src="js/settings-spec.js?v=3"></script>
-  <script src="js/flow-model.js?v=3"></script>
-  <script src="js/gazetteer.js?v=3"></script>
-  <script src="js/flow-geometry.js?v=3"></script>
-  <script src="js/dvz-helpers.js?v=3"></script>
-  <script src="js/basemap.js?v=3"></script>
-  <script src="js/flow-legend.js?v=3"></script>
+  <script src="js/settings-spec.js?v=4"></script>
+  <script src="js/flow-model.js?v=4"></script>
+  <script src="js/gazetteer.js?v=4"></script>
+  <script src="js/flow-geometry.js?v=4"></script>
+  <script src="js/dvz-helpers.js?v=4"></script>
+  <script src="js/basemap.js?v=4"></script>
+  <script src="js/flow-legend.js?v=4"></script>
   <script src="js/flow-renderer.js?v=4"></script>
   <script src="js/controls.js?v=4"></script>
-  <script src="js/flow-view.js?v=3"></script>
-  <script src="js/sample-catalog.js?v=3"></script>
+  <script src="js/flow-view.js?v=4"></script>
+  <script src="js/sample-catalog.js?v=4"></script>
   <script src="js/core/runtime.js?v=4"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>
