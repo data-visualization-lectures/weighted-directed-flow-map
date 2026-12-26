@@ -244,15 +244,16 @@
       return shareSupabaseClient;
     }
 
+    // The share tables are not readable with the publishable key: get_public_share returns
+    // the one row whose id the visitor has, or null.
     async function fetchShareViaRest(shareId) {
       const params = new URLSearchParams({
-        select: '*',
-        id: `eq.${shareId}`,
+        p_table: shareTable,
+        p_id: shareId,
         apikey: supabaseAnonKey,
       });
-      const endpoint = `${supabaseUrl}/rest/v1/${shareTable}?${params.toString()}`;
-      const rows = await fetchJsonWithTimeout(endpoint, {}, restTimeoutMs);
-      return Array.isArray(rows) && rows.length ? rows[0] : null;
+      const endpoint = `${supabaseUrl}/rest/v1/rpc/get_public_share?${params.toString()}`;
+      return (await fetchJsonWithTimeout(endpoint, {}, restTimeoutMs)) || null;
     }
 
     async function fetchShareViaClient(shareId) {
@@ -261,7 +262,7 @@
         throw new Error('Supabase client unavailable');
       }
       const result = await Promise.race([
-        client.from(shareTable).select('*').eq('id', shareId).single(),
+        client.rpc('get_public_share', { p_table: shareTable, p_id: shareId }),
         timeoutPromise(clientTimeoutMs, 'Supabase query timed out'),
       ]);
       const data = result && result.data;
